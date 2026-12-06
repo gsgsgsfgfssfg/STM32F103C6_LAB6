@@ -1,23 +1,25 @@
 #include "button.h"
 
 #define SCAN_PERIOD_MS     10
-#define DEBOUNCE_COUNT     2                          /* 2 lan doc giong nhau lien tiep x 10 ms = 20 ms */
-#define LONG_PRESS_TICKS   (1000 / SCAN_PERIOD_MS)    /* giu > 1 s thi bat dau lap */
-#define REPEAT_TICKS       (200  / SCAN_PERIOD_MS)    /* sau do lap moi 200 ms */
-#define PRESSED_LEVEL      GPIO_PIN_RESET             /* module nut: nhan = muc 0 */
+#define DEBOUNCE_COUNT     2                          /* 2 lan doc giong nhau lien tiep = 20 ms */
+#define LONG_PRESS_TICKS   (1000 / SCAN_PERIOD_MS)
+#define REPEAT_TICKS       (200  / SCAN_PERIOD_MS)
+#define PRESSED_LEVEL      GPIO_PIN_RESET
 
 typedef struct {
 	GPIO_TypeDef *port;
 	uint16_t      pin;
+	GPIO_TypeDef *fallback_port;
+	uint16_t      fallback_pin;
 } ButtonPin;
 
 /* Chan lay tu User Label trong .ioc (main.h) */
 static const ButtonPin buttons[BUTTON_COUNT] = {
-	{ BTN1_GPIO_Port, BTN1_Pin },   /* D7  */
-	{ BTN2_GPIO_Port, BTN2_Pin },   /* D8  */
-	{ BTN3_GPIO_Port, BTN3_Pin },   /* D9  */
-	{ BTN4_GPIO_Port, BTN4_Pin },   /* D10 */
-	{ B1_GPIO_Port,   B1_Pin   },   /* PC13: .ioc dang de EXTI ngat canh len, van doc IDR binh thuong */
+	{ GPIOB, GPIO_PIN_4, 0, 0 },
+	{ GPIOB, GPIO_PIN_5, 0, 0 },
+	{ GPIOB, GPIO_PIN_8, 0, 0 },
+	{ GPIOB, GPIO_PIN_9, 0, 0 },
+	{ GPIOC, GPIO_PIN_13, 0, 0 }
 };
 
 /* Chi duoc dung trong cac task cua scheduler (vong while), khong co ISR truy cap
@@ -30,14 +32,22 @@ static uint8_t  repeat_flag[BUTTON_COUNT];    /* su kien lap khi giu */
 
 void Button_Init(void){
 	GPIO_InitTypeDef gpio = {0};
-	gpio.Pin = BTN1_Pin | BTN2_Pin | BTN3_Pin | BTN4_Pin;
-	gpio.Mode = GPIO_MODE_INPUT;
-	gpio.Pull = GPIO_PULLUP;
+
+	__HAL_RCC_GPIOA_CLK_ENABLE();
+	__HAL_RCC_GPIOB_CLK_ENABLE();
+	__HAL_RCC_GPIOC_CLK_ENABLE();
+
+	gpio.Pin   = GPIO_PIN_4 | GPIO_PIN_5 | GPIO_PIN_8 | GPIO_PIN_9;
+	gpio.Mode  = GPIO_MODE_INPUT;
+	gpio.Pull  = GPIO_PULLUP;
 	gpio.Speed = GPIO_SPEED_FREQ_LOW;
 	HAL_GPIO_Init(GPIOB, &gpio);
 
-	gpio.Pin = B1_Pin;
-	HAL_GPIO_Init(B1_GPIO_Port, &gpio);
+	gpio.Pin = GPIO_PIN_8 | GPIO_PIN_9;
+	HAL_GPIO_Init(GPIOA, &gpio);
+
+	gpio.Pin = GPIO_PIN_7 | GPIO_PIN_13;
+	HAL_GPIO_Init(GPIOC, &gpio);
 
 	for (uint8_t i = 0; i < BUTTON_COUNT; i++){
 		stable_state[i] = 0;
@@ -51,6 +61,8 @@ void Button_Init(void){
 void Button_Scan(void){
 	for (uint8_t i = 0; i < BUTTON_COUNT; i++){
 		uint8_t raw = (HAL_GPIO_ReadPin(buttons[i].port, buttons[i].pin) == PRESSED_LEVEL);
+		if (!raw && buttons[i].fallback_port != 0)
+			raw = (HAL_GPIO_ReadPin(buttons[i].fallback_port, buttons[i].fallback_pin) == PRESSED_LEVEL);
 
 		/* Chong doi: chi chap nhan trang thai moi khi doc giong nhau DEBOUNCE_COUNT lan lien tiep */
 		if (raw == stable_state[i]){
@@ -82,6 +94,12 @@ uint8_t Button_IsRepeat(uint8_t index){
 	if (index >= BUTTON_COUNT || !repeat_flag[index]) return 0;
 	repeat_flag[index] = 0;
 	return 1;
+}
+
+uint8_t Button_IsPressedOrRepeat(uint8_t index){
+	uint8_t pressed = Button_IsPressed(index);
+	uint8_t repeat = Button_IsRepeat(index);
+	return pressed || repeat;
 }
 
 void Button_ClearAll(void){

@@ -32,27 +32,6 @@ static void blink_update(TrafficColor lane2) {
 	Traffic_SetBoth(blink_on ? TL_RED : TL_OFF, blink_on ? lane2 : TL_OFF);
 }
 
-/* Nhan 1 lan hoac dang giu (lap moi 200 ms). Doc ca 2 co de khong co nao bi bo sot */
-static uint8_t pressed_or_held(uint8_t btn) {
-	uint8_t pressed = Button_IsPressed(btn);
-	uint8_t repeat  = Button_IsRepeat(btn);
-	return pressed || repeat;
-}
-
-/* Tang/giam 'value' theo tune_step sao cho value >= TIME_MIN va value + other <= TIME_RED_MAX
- * Gioi han ngay luc nhap -> khong bao gio tao ra bo thoi gian khong hop le
- * Buoc 10 ma vuot bien thi dung o bien, khong quay vong
- * Tinh bang int de khong tran uint8_t */
-static void adjust(uint8_t *value, uint8_t other) {
-	int max = TIME_RED_MAX - other;            /* gia tri lon nhat cho phep cua 'value' */
-	int v   = *value;
-	if (pressed_or_held(BTN_INC)) 
-		v = (v + tune_step > max) ? max : v + tune_step;
-	if (pressed_or_held(BTN_DEC)) 
-		v = (v - tune_step < TIME_MIN) ? TIME_MIN : v - tune_step;
-	*value = (uint8_t)v;
-}
-
 /* D10: doi buoc +-1 <-> +-10 (giu nguyen khi chuyen tu cap XANH sang cap VANG) */
 static void toggle_step(void) {
 	if (!Button_IsPressed(BTN_STEP)) return;
@@ -72,8 +51,18 @@ void FsmTuning_Run(void) {
 		break;
 
 	case TUNE_RED_GREEN:
-		toggle_step();                         /* doi buoc truoc -> nhan D10 + D8 cung tick dung buoc moi */
-		adjust(&tune_green, tune_amber);
+		toggle_step();
+		if (Button_IsPressed(BTN_INC) || Button_IsRepeat(BTN_INC)) {
+			int max = TIME_RED_MAX - tune_amber;
+			int v = tune_green + tune_step;
+			if (v > max) v = max;
+			tune_green = (uint8_t)v;
+		}
+		if (Button_IsPressed(BTN_DEC) || Button_IsRepeat(BTN_DEC)) {
+			int v = tune_green - tune_step;
+			if (v < TIME_MIN) v = TIME_MIN;
+			tune_green = (uint8_t)v;
+		}
 		if (Button_IsPressed(BTN_SET)) {
 			FsmState_Set(TUNE_RED_AMBER);
 			blink_start(TL_AMBER);
@@ -84,7 +73,17 @@ void FsmTuning_Run(void) {
 
 	case TUNE_RED_AMBER:
 		toggle_step();
-		adjust(&tune_amber, tune_green);
+		if (Button_IsPressed(BTN_INC) || Button_IsRepeat(BTN_INC)) {
+			int max = TIME_RED_MAX - tune_green;
+			int v = tune_amber + tune_step;
+			if (v > max) v = max;
+			tune_amber = (uint8_t)v;
+		}
+		if (Button_IsPressed(BTN_DEC) || Button_IsRepeat(BTN_DEC)) {
+			int v = tune_amber - tune_step;
+			if (v < TIME_MIN) v = TIME_MIN;
+			tune_amber = (uint8_t)v;
+		}
 		if (Button_IsPressed(BTN_SET)) {
 			/* Timing_Set kiem tra lai rang buoc */
 			if (Timing_Set(tune_green, tune_amber))
