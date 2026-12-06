@@ -1,7 +1,7 @@
 #include "button.h"
 
 #define SCAN_PERIOD_MS     10
-#define DEBOUNCE_COUNT     3                          /* 3 lan doc giong nhau lien tiep x 10 ms = 30 ms */
+#define DEBOUNCE_COUNT     2                          /* 2 lan doc giong nhau lien tiep x 10 ms = 20 ms */
 #define LONG_PRESS_TICKS   (1000 / SCAN_PERIOD_MS)    /* giu > 1 s thi bat dau lap */
 #define REPEAT_TICKS       (200  / SCAN_PERIOD_MS)    /* sau do lap moi 200 ms */
 #define PRESSED_LEVEL      GPIO_PIN_RESET             /* module nut: nhan = muc 0 */
@@ -29,6 +29,16 @@ static uint8_t  pressed_flag[BUTTON_COUNT];   /* su kien nhan xuong */
 static uint8_t  repeat_flag[BUTTON_COUNT];    /* su kien lap khi giu */
 
 void Button_Init(void){
+	GPIO_InitTypeDef gpio = {0};
+	gpio.Pin = BTN1_Pin | BTN2_Pin | BTN3_Pin | BTN4_Pin;
+	gpio.Mode = GPIO_MODE_INPUT;
+	gpio.Pull = GPIO_PULLUP;
+	gpio.Speed = GPIO_SPEED_FREQ_LOW;
+	HAL_GPIO_Init(GPIOB, &gpio);
+
+	gpio.Pin = B1_Pin;
+	HAL_GPIO_Init(B1_GPIO_Port, &gpio);
+
 	for (uint8_t i = 0; i < BUTTON_COUNT; i++){
 		stable_state[i] = 0;
 		change_count[i] = 0;

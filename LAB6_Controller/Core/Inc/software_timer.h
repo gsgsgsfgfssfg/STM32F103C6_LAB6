@@ -8,7 +8,7 @@
  * Timer_Run() la 1 task 10 ms cua scheduler (KHONG chay trong ngat)
  * -> FSM va timer cung chay o vong while, khong co race condition. */
 #define TIMER_COUNT     4
-#define TIMER_TICK_MS   50
+#define TIMER_TICK_MS   10
 
 void     Timer_Set(uint8_t id, uint32_t duration_ms);   /* bat dau dem, xoa co het han */
 void     Timer_Run(void);                               /* task 10 ms */

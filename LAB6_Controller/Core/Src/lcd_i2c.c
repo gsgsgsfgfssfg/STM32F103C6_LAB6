@@ -94,12 +94,27 @@ void LCD_WriteLine(uint8_t row, const char *text){
 	if (!lcd_addr || row >= LCD_ROWS) return;
 
 	static const uint8_t row_start[LCD_ROWS] = { 0x00, 0x40 };
-	lcd_cmd(0x80 | row_start[row]);
 
+	uint8_t start = LCD_COLS;
+	uint8_t end = LCD_COLS;
+	const char *p = text;
 	for (uint8_t i = 0; i < LCD_COLS; i++){
-		char ch = *text ? *text++ : ' ';
+		char ch = *p ? *p++ : ' ';
+		if (shadow[row][i] != ch){
+			if (start == LCD_COLS) start = i;
+			end = i + 1;
+		}
+	}
+
+	if (start == LCD_COLS) return;
+
+	lcd_cmd(0x80 | (row_start[row] + start));
+	p = text;
+	for (uint8_t i = 0; i < start; i++) (void)(*p ? *p++ : ' ');
+	for (uint8_t i = start; i < end; i++){
+		char ch = *p ? *p++ : ' ';
 		if (!lcd_data((uint8_t)ch)){
-			for (uint8_t c = 0; c < LCD_COLS; c++) shadow[row][c] = 0;
+			for (uint8_t c = i; c < LCD_COLS; c++) shadow[row][c] = 0;
 			return;
 		}
 		shadow[row][i] = ch;

@@ -14,7 +14,7 @@
  * Don vi Delay/Period la TICK (1 tick = SCH_TICK_MS = chu ky ngat TIM2).
  */
 
-#define SCH_TICK_MS     50
+#define SCH_TICK_MS     10
 #define SCH_MS(ms)      ((ms) / SCH_TICK_MS)   /* doi ms -> tick */
 #define SCH_MAX_TASKS   10
 #define NO_TASK_ID      0
