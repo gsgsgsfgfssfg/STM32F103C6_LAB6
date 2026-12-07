@@ -101,7 +101,10 @@ uint8_t SHT21_ReadTemperature(void){
 		return 0;
 	}
 	uint8_t calc_crc = SHT21_CRC8(data,2);
-	if (calc_crc != data[2]) return 0;
+	if (calc_crc != data[2]){
+		crc = data[2];
+		return 0;
+	} 
 	uint16_t raw = ((uint16_t)data[0] << 8) | data[1];
     raw &= 0xFFFC;
 	float temperature_c = -46.85f + 175.72f * ((float)raw / 65536.0f);
@@ -131,7 +134,10 @@ uint8_t SHT21_ReadHumidity(void){
 		return 0;
 	}
 	uint8_t calc_crc = SHT21_CRC8(data, 2);
-	if (calc_crc != data[2]) return 0;
+	if (calc_crc != data[2]) {
+		crc = data[2];
+		return 0;
+	}
 	uint16_t raw = ((uint16_t)data[0] << 8) | data[1];
     raw &= 0xFFFC;
 	float humidity_c = -6.0f + 125.0f * ((float)raw / 65536.0f);
@@ -142,6 +148,7 @@ uint8_t SHT21_ReadHumidity(void){
 uint8_t SHT21_Get(int16_t *temp_x10, uint16_t *humi_x10){
 	(void)temp_x10;
 	(void)humi_x10;
+	if (!sht21_detected) return 0;
 	/* TODO 8-9: return the latest complete sample while it remains valid. */
 	*temp_x10  = value_x10[0];
 	*humi_x10 = value_x10[1];
