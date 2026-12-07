@@ -21,5 +21,6 @@ void SoftwareI2C_Init(void);
 SoftwareI2C_Status SoftwareI2C_Start(void);
 SoftwareI2C_Status SoftwareI2C_Stop(void);
 SoftwareI2C_Status SoftwareI2C_WriteBytes(uint8_t addr,uint8_t *data, uint8_t len);
+SoftwareI2C_Status SoftwareI2C_ReadBytes(uint8_t addr,uint8_t *data, uint8_t len);
 
 #endif /* SOFTWARE_I2C_H */

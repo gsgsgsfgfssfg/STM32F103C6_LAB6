@@ -42,7 +42,7 @@ extern "C" {
 #include "button.h"
 #include "led_status.h"
 #include "lcd_i2c.h"
-#include "dht20.h"
+#include "sht21.h"
 #include "uart_log.h"
 #include "display.h"
 /* [DRIVER] Phat - end */

@@ -89,3 +89,64 @@ SoftwareI2C_Status SoftwareI2C_WriteBytes(uint8_t addr, uint8_t *data, uint8_t l
 	}
 	return SOFTWARE_I2C_OK;
 }
+
+static SoftwareI2C_Status SoftwareI2C_ReadByte(uint8_t *data, uint8_t ack)
+{
+    *data = 0;
+    /* Kết thúc read bit trước bằng trạng thái SCL thấp. */
+    HAL_GPIO_WritePin(SOFTWARE_I2C_SCL_GPIO_Port, SOFTWARE_I2C_SCL_Pin, GPIO_PIN_RESET);
+    HAL_GPIO_WritePin(SOFTWARE_I2C_SDA_GPIO_Port, SOFTWARE_I2C_SDA_Pin, GPIO_PIN_SET);
+    SoftwareI2C_Delay();
+
+    for (int i = 0; i < 8; i++) {
+        /* Mỗi data bit được đọc khi SCL đang lên cao. */
+        HAL_GPIO_WritePin(SOFTWARE_I2C_SCL_GPIO_Port, SOFTWARE_I2C_SCL_Pin, GPIO_PIN_SET);
+        SoftwareI2C_Delay();
+
+        *data <<= 1;
+        if (HAL_GPIO_ReadPin(SOFTWARE_I2C_SDA_GPIO_Port, SOFTWARE_I2C_SDA_Pin) == GPIO_PIN_SET) {
+            *data |= 0x01;
+        }
+
+        HAL_GPIO_WritePin(SOFTWARE_I2C_SCL_GPIO_Port, SOFTWARE_I2C_SCL_Pin, GPIO_PIN_RESET);
+        SoftwareI2C_Delay();
+    }
+
+    /* ACK/NACK của master cho byte vừa đọc. */
+    HAL_GPIO_WritePin(SOFTWARE_I2C_SDA_GPIO_Port, SOFTWARE_I2C_SDA_Pin, ack ? GPIO_PIN_RESET : GPIO_PIN_SET);
+    SoftwareI2C_Delay();
+
+    HAL_GPIO_WritePin(SOFTWARE_I2C_SCL_GPIO_Port, SOFTWARE_I2C_SCL_Pin, GPIO_PIN_SET);
+    SoftwareI2C_Delay();
+
+    HAL_GPIO_WritePin(SOFTWARE_I2C_SCL_GPIO_Port, SOFTWARE_I2C_SCL_Pin, GPIO_PIN_RESET);
+    SoftwareI2C_Delay();
+
+    HAL_GPIO_WritePin(SOFTWARE_I2C_SDA_GPIO_Port, SOFTWARE_I2C_SDA_Pin, GPIO_PIN_SET);
+
+    return SOFTWARE_I2C_OK;
+}
+
+SoftwareI2C_Status SoftwareI2C_ReadBytes(uint8_t addr,uint8_t *data, uint8_t len){
+	SoftwareI2C_Status status = SoftwareI2C_Start();
+	if (status != SOFTWARE_I2C_OK) {
+		return status;
+	}
+	status = SoftwareI2C_WriteByte(addr | 0x01);
+	if (status != SOFTWARE_I2C_OK) {
+		SoftwareI2C_Stop();
+		return status;
+	}
+	for (uint8_t i = 0; i < len; i++) {
+		status = SoftwareI2C_ReadByte(&data[i], (i < len - 1) ? 1 : 0);
+		if (status != SOFTWARE_I2C_OK) {
+			SoftwareI2C_Stop();
+			return status;
+		}
+	}
+	status = SoftwareI2C_Stop();
+	if (status != SOFTWARE_I2C_OK) {
+		return status;
+	}
+	return SOFTWARE_I2C_OK;
+}

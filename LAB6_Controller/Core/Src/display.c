@@ -38,7 +38,7 @@ static void render_auto_lanes(char *buf){
 static void render_climate(char *buf){
 	int16_t  t;
 	uint16_t h;
-	if (!DHT20_Get(&t, &h)){
+	if (!SHT21_Get(&t, &h)){
 		snprintf(buf, LINE_SIZE, "T:--.-" "\xDF" "C H:--.-%%");
 		return;
 	}

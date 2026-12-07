@@ -4,7 +4,7 @@
 #define LCD_EN		0x04	// P2: LCD chot du lieu o canh xuong
 #define LCD_BL		0x08	// P3: bat den nen
 #define I2C_TIMEOUT	10		// ms
-#define SKIP_ADDR	0x38	// dia chi DHT20 tren cung bus, khong duoc nham la LCD
+#define SKIP_ADDR	0x40	// dia chi SHT21 tren cung bus, khong duoc nham la LCD
 
 extern I2C_HandleTypeDef hi2c1;
 
